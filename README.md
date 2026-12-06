@@ -2,6 +2,25 @@
 
 A complete web portal for intern/candidate recruitment with three role-based dashboards.
 
+## 🎥 Demo Video
+
+Click below to watch the full project demo:
+
+👉 **Demo Video:** https://drive.google.com/file/d/1wdRSZ1pfqULXCfFOAeHZoKlOo1Vn1y0a/view?usp=sharing
+
+This video covers:
+
+- Complete frontend walkthrough
+- Candidate registration and application submission
+- Scientist registration and login
+- HR dashboard and candidate management
+- AI-based candidate scoring and ranking
+- Candidate review and approval/rejection workflow
+- Scientist allocation and intern assignment
+- Candidate application status tracking
+
+The demo showcases how the HR Automation System simplifies recruitment, automates candidate evaluation, and streamlines the overall hiring workflow.
+
 ## Features
 
 - **Candidate Portal** (public): Apply with resume upload, check status by name + mobile
