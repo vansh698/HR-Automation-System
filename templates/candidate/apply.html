@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Apply - Candidate Portal{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card-custom">
+        <div class="card-header">
+          <h4 class="mb-0"><i class="bi bi-file-earmark-person"></i> Submit Your Application</h4>
+        </div>
+        <div class="card-body p-4">
+          <p class="text-muted">All fields are required. You can only apply once per mobile number. Use your name and mobile to check status later.</p>
+          <form method="POST" enctype="multipart/form-data" aria-label="Candidate application form">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="candidate-name" class="form-label">Full Name *</label>
+                <input id="candidate-name" type="text" name="name" class="form-control" required value="{{ form.name if form else '' }}">
+              </div>
+              <div class="col-md-6">
+                <label for="candidate-mobile" class="form-label">Mobile Number *</label>
+                <input id="candidate-mobile" type="tel" name="mobile" class="form-control" pattern="\d{10}" maxlength="10" required placeholder="10-digit number" value="{{ form.mobile if form else '' }}">
+              </div>
+              <div class="col-md-6">
+                <label for="candidate-email" class="form-label">Email *</label>
+                <input id="candidate-email" type="email" name="email" class="form-control" required value="{{ form.email if form else '' }}">
+              </div>
+              <div class="col-md-6">
+                <label for="candidate-domain" class="form-label">Domain / Field *</label>
+                <select id="candidate-domain" name="domain" class="form-select" required>
+                  {% for d in domains %}
+                  <option value="{{ d }}" {% if form and form.domain == d %}selected{% endif %}>{{ d }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-12">
+                <label for="candidate-skills" class="form-label">Skills (comma-separated) *</label>
+                <input id="candidate-skills" type="text" name="skills" class="form-control" required placeholder="Python, Machine Learning, TensorFlow" value="{{ form.skills if form else '' }}">
+              </div>
+              <div class="col-md-4">
+                <label for="candidate-gpa" class="form-label">GPA (out of 10) *</label>
+                <input id="candidate-gpa" type="number" name="gpa" class="form-control" min="0.1" max="10" step="0.1" required value="{{ form.gpa if form else '' }}">
+              </div>
+              <div class="col-md-8">
+                <label for="candidate-degree" class="form-label">Degree *</label>
+                <input id="candidate-degree" type="text" name="degree" class="form-control" required placeholder="e.g. B.Tech CSE, M.Sc Physics" value="{{ form.degree if form else '' }}">
+              </div>
+              <div class="col-12">
+                <label for="candidate-project-description" class="form-label">Project Description *</label>
+                <textarea id="candidate-project-description" name="project_description" class="form-control" rows="4" required placeholder="Describe a project you've worked on...">{{ form.project_description if form else '' }}</textarea>
+              </div>
+              {% if vacancies %}
+              <div class="col-12">
+                <label for="candidate-vacancy-id" class="form-label">Applying for (optional)</label>
+                <select id="candidate-vacancy-id" name="vacancy_id" class="form-select">
+                  <option value="">General application</option>
+                  {% for v in vacancies %}
+                  <option value="{{ v.vacancy_id }}">{{ v.title }} — {{ v.department }} ({{ v.scientist_name }})</option>
+                  {% endfor %}
+                </select>
+              </div>
+              {% endif %}
+              <div class="col-12">
+                <label for="candidate-resume" class="form-label">Upload Resume (PDF or DOCX) *</label>
+                <input id="candidate-resume" type="file" name="resume" class="form-control" accept=".pdf,.docx" required>
+                <small class="text-muted">Your resume will be stored securely and linked in our database.</small>
+              </div>
+              <div class="col-12">
+                <button type="submit" class="btn btn-primary-custom btn-lg w-100"><i class="bi bi-send"></i> Submit Application</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

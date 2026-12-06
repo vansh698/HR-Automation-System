@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Scientist Register{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="login-card card-custom">
+    <div class="card-body">
+      <div class="text-center mb-4">
+        <i class="bi bi-person-plus display-4 text-success"></i>
+        <h3 class="mt-2">Create Scientist Account</h3>
+      </div>
+      <form method="POST">
+        <div class="mb-3">
+          <label class="form-label">Full Name</label>
+          <input type="text" name="name" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Username</label>
+          <input type="text" name="username" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Password</label>
+          <input type="password" name="password" class="form-control" required minlength="6">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Confirm Password</label>
+          <input type="password" name="password2" class="form-control" required>
+        </div>
+        <button type="submit" class="btn btn-success-custom w-100 mb-3">Register</button>
+      </form>
+      <p class="text-center text-muted mb-0">Already registered? <a href="{{ url_for('scientist_login') }}">Login</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

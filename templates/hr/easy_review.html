@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Review Applications - HR{% endblock %}
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <nav class="col-md-3 col-lg-2 portal-sidebar">
+      <div class="px-3 mb-3">
+        <small class="text-muted">HR Admin</small>
+        <div class="fw-bold">{{ user.display_name }}</div>
+      </div>
+      <ul class="nav flex-column">
+        <li class="nav-item"><a class="nav-link active" href="{{ url_for('hr_easy_review') }}"><i class="bi bi-inbox"></i> Review Applications</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_dashboard') }}"><i class="bi bi-grid"></i> Full Stats</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_candidates') }}"><i class="bi bi-people"></i> AI Rank & Assign</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_scientists') }}"><i class="bi bi-mortarboard"></i> Manage Scientists</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_auto_allocate') }}"><i class="bi bi-cpu"></i> Bulk Allocation</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_settings') }}"><i class="bi bi-gear"></i> Settings</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_download_db') }}"><i class="bi bi-download"></i> Download Excel DB</a></li>
+        <li class="nav-item mt-3"><a class="nav-link text-danger" href="{{ url_for('hr_logout') }}"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
+      </ul>
+    </nav>
+    <main class="col-md-9 col-lg-10 p-4">
+      <h2 class="fw-bold mb-2">Review Applications</h2>
+      <p class="text-muted mb-4">
+        This is your main work list. For each candidate: first <strong>Approve</strong> or <strong>Reject</strong> them.
+        Once approved, pick a scientist and click <strong>Allot Scientist</strong> to assign them.
+      </p>
+
+      <div class="alert alert-info d-flex align-items-center gap-2">
+        <i class="bi bi-info-circle fs-5"></i>
+        <span>{{ total_pending }} candidate(s) waiting for your review.</span>
+      </div>
+
+      {% if candidates %}
+      {% for c in candidates %}
+      <div class="card-custom candidate-card mb-4">
+        <div class="card-body p-4">
+          <div class="row g-3 align-items-start">
+            <div class="col-lg-6">
+              <h4 class="mb-1">{{ c.name }}</h4>
+              <p class="text-muted mb-1">{{ c.domain }} &middot; {{ c.degree }} &middot; GPA: {{ c.gpa }}</p>
+              <p class="mb-1"><strong>Skills:</strong> {{ c.skills }}</p>
+              <p class="mb-1"><strong>Email:</strong> {{ c.email }} &middot; <strong>Mobile:</strong> {{ c.mobile }}</p>
+              <p class="small text-muted mb-2">{{ c.project_description[:200] }}{% if c.project_description and c.project_description|length > 200 %}...{% endif %}</p>
+              {% if c.resume_link %}
+              <a href="{{ c.resume_link }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-pdf"></i> View Resume</a>
+              {% elif c.resume_path %}
+              <a href="/{{ c.resume_path }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-pdf"></i> View Resume</a>
+              {% endif %}
+              {% if c.suggested_scientist %}
+              <p class="small text-success mt-2 mb-0"><i class="bi bi-lightbulb"></i> Suggested scientist: <strong>{{ c.suggested_scientist }}</strong> ({{ c.suggested_score }}% match)</p>
+              {% endif %}
+            </div>
+            <div class="col-lg-6">
+              <div class="d-flex flex-column gap-3 h-100 justify-content-center">
+                {% if not c.is_approved %}
+                <!-- Step 1: not yet decided — Approve or Reject -->
+                <div class="d-flex gap-2">
+                  <form method="POST" action="{{ url_for('hr_approve_candidate', candidate_id=c.candidate_id) }}" class="flex-fill">
+                    <button type="submit" class="btn btn-success-custom w-100"><i class="bi bi-check-circle"></i> Approve</button>
+                  </form>
+                  <form method="POST" action="{{ url_for('hr_reject_candidate', candidate_id=c.candidate_id) }}" class="flex-fill" onsubmit="return confirm('Reject {{ c.name }}? This cannot be undone.');">
+                    <button type="submit" class="btn btn-danger-custom w-100"><i class="bi bi-x-circle"></i> Reject</button>
+                  </form>
+                </div>
+                <p class="small text-muted mb-0">Approve first, then you'll be able to allot a scientist to this candidate.</p>
+                {% else %}
+                <!-- Step 2: already approved — allot a scientist (or reject) -->
+                <span class="status-badge status-hr-approved mb-1 align-self-start"><i class="bi bi-check-circle"></i> Approved — ready to allot</span>
+                {% if c.matching_scientists %}
+                <form method="POST" action="{{ url_for('hr_assign_candidate', candidate_id=c.candidate_id) }}" class="d-flex gap-2">
+                  <select name="scientist_id" class="form-select" required aria-label="Choose a scientist for {{ c.name }}">
+                    <option value="" disabled selected>Choose a scientist...</option>
+                    {% for s in c.matching_scientists %}
+                    <option value="{{ s.scientist_id }}" {% if c.suggested_scientist == s.name %}selected{% endif %}>{{ s.name }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-success-custom text-nowrap"><i class="bi bi-person-check"></i> Allot Scientist</button>
+                </form>
+                {% else %}
+                <div class="alert alert-warning mb-0 small">
+                  No scientist in the system currently matches this candidate's domain and skills.
+                  <a href="{{ url_for('hr_scientists') }}">Add or check scientists</a>, or use
+                  <a href="{{ url_for('hr_candidates') }}">AI Rank & Assign</a> for more options.
+                </div>
+                {% endif %}
+                <form method="POST" action="{{ url_for('hr_reject_candidate', candidate_id=c.candidate_id) }}" onsubmit="return confirm('Reject {{ c.name }}? This cannot be undone.');">
+                  <button type="submit" class="btn btn-outline-custom btn-sm"><i class="bi bi-x-circle"></i> Reject instead</button>
+                </form>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="alert alert-success"><i class="bi bi-check2-all"></i> All caught up! No candidates are waiting for review right now.</div>
+      {% endif %}
+    </main>
+  </div>
+</div>
+{% endblock %}

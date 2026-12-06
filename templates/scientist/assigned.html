@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Assigned Interns - Scientist Portal{% endblock %}
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <nav class="col-md-3 col-lg-2 portal-sidebar">
+      <div class="px-3 mb-3">
+        <small class="text-muted">Logged in as</small>
+        <div class="fw-bold">{{ user.display_name }}</div>
+      </div>
+      <ul class="nav flex-column">
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('scientist_dashboard') }}"><i class="bi bi-grid"></i> Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('scientist_review') }}"><i class="bi bi-people"></i> My Candidates</a></li>
+        <li class="nav-item"><a class="nav-link active" href="{{ url_for('scientist_assigned') }}"><i class="bi bi-check2-square"></i> Assigned Interns</a></li>
+        <li class="nav-item mt-3"><a class="nav-link text-danger" href="{{ url_for('scientist_logout') }}"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
+      </ul>
+    </nav>
+    <main class="col-md-9 col-lg-10 p-4">
+      <h2 class="fw-bold mb-4">Assigned Interns</h2>
+      <p class="text-muted">Candidates assigned to you by HR for your projects.</p>
+
+      {% if assigned %}
+      {% for a in assigned %}
+      <div class="card-custom candidate-card allocated mb-3">
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-8">
+              <h5>{{ a.candidate_name }}</h5>
+              <p class="text-muted mb-1">Position: <strong>{{ a.position_title or a.department }}</strong></p>
+              {% if a.candidate %}
+              <p class="small mb-1">Skills: {{ a.candidate.skills }} &middot; GPA: {{ a.candidate.gpa }}</p>
+              <p class="small text-muted">{{ a.candidate.project_description[:200] }}...</p>
+              {% endif %}
+            </div>
+            <div class="col-md-4 text-md-end">
+              <span class="score-badge">Match: {{ '%.2f'|format(a.final_score|float) }}</span>
+              {% if a.candidate and a.candidate.resume_link %}
+              <div class="mt-2"><a href="{{ a.candidate.resume_link }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-pdf"></i> Resume</a></div>
+              {% elif a.candidate and a.candidate.resume_path %}
+              <div class="mt-2"><a href="/{{ a.candidate.resume_path }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-pdf"></i> Resume</a></div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="alert alert-info">No interns assigned to you yet. HR will assign candidates after review.</div>
+      {% endif %}
+    </main>
+  </div>
+</div>
+{% endblock %}

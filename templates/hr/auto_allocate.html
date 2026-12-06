@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Bulk Allocation - HR{% endblock %}
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <nav class="col-md-3 col-lg-2 portal-sidebar">
+      <div class="px-3 mb-3"><small class="text-muted">HR Admin</small><div class="fw-bold">{{ user.display_name }}</div></div>
+      <ul class="nav flex-column">
+        <li class="nav-item"><a class="nav-link " href="{{ url_for('hr_easy_review') }}"><i class="bi bi-inbox"></i> Review Applications</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_dashboard') }}"><i class="bi bi-grid"></i> Full Stats</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_candidates') }}"><i class="bi bi-people"></i> AI Rank & Assign</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_shortlist') }}"><i class="bi bi-stars"></i> AI Shortlist</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_scientists') }}"><i class="bi bi-mortarboard"></i> Manage Scientists</a></li>
+        <li class="nav-item"><a class="nav-link active" href="{{ url_for('hr_auto_allocate') }}"><i class="bi bi-cpu"></i> Bulk Allocation</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_settings') }}"><i class="bi bi-gear"></i> Settings</a></li>
+        <li class="nav-item mt-3"><a class="nav-link text-danger" href="{{ url_for('hr_logout') }}"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
+      </ul>
+    </nav>
+    <main class="col-md-9 col-lg-10 p-4">
+      <h2 class="fw-bold mb-2">Bulk Auto-Allocation</h2>
+      <p class="text-muted mb-4">Uses the existing Hungarian algorithm to optimally assign eligible candidates while respecting domain/mandatory-skill rules, scientist capacity, vacancy positions and feedback.</p>
+
+      <div class="card-custom mb-4">
+        <div class="card-body">
+          <form method="POST">
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="checkbox" name="enforce_domain" id="enforceDomain" {% if enforce_domain %}checked{% endif %}>
+              <label class="form-check-label" for="enforceDomain">Enforce domain match (Technical→Technical, Physics→Physics, etc.)</label>
+            </div>
+            <button type="submit" class="btn btn-primary-custom btn-lg"><i class="bi bi-lightning-charge"></i> Run Bulk Auto-Allocation</button>
+          </form>
+        </div>
+      </div>
+
+      {% if result %}
+      <h4 class="fw-bold mb-3">Allocation Results ({{ result|length }})</h4>
+      <div class="table-responsive card-custom mb-4">
+        <table class="table table-custom mb-0">
+          <thead><tr><th>Candidate</th><th>Scientist / Vacancy</th><th>Match Breakdown</th><th>AI Score</th><th>Type</th></tr></thead>
+          <tbody>
+            {% for r in result %}
+            <tr>
+              <td>{{ r.candidate_name }}</td>
+              <td>{{ r.scientist_name }}{% if r.position_title %}<div class="small text-muted">{{ r.position_title }}</div>{% endif %}</td>
+              <td class="small">
+                Domain {{ '%.0f'|format((r.domain_score|default(0)|float)*100) }}% ·
+                Skills {{ '%.0f'|format((r.skill_score|default(0)|float)*100) }}% ·
+                GPA {{ '%.0f'|format((r.academic_score|default(0)|float)*100) }}% ·
+                Project {{ '%.0f'|format((r.project_score|default(0)|float)*100) }}%
+              </td>
+              <td><span class="score-badge">{{ '%.1f'|format((r.final_score|float)*100) }}%</span></td>
+              <td>{{ r.allocation_type or 'Auto' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+
+      {% if result %}
+      <div class="alert alert-info small">
+        <strong>How allocation decisions are explained:</strong> the recommendation combines the existing AI score components (skills, GPA, domain and project relevance) and only uses compatible open vacancy/capacity slots. No external AI service is used.
+      </div>
+      {% endif %}
+
+      {% if unallocated %}
+      <h5 class="text-warning">Unallocated ({{ unallocated|length }})</h5>
+      <div class="table-responsive card-custom">
+        <table class="table table-custom mb-0">
+          <thead><tr><th>ID</th><th>Name</th><th>Domain</th></tr></thead>
+          <tbody>
+            {% for u in unallocated %}
+            <tr><td>{{ u.candidate_id }}</td><td>{{ u.name }}</td><td>{{ u.domain }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </main>
+  </div>
+</div>
+{% endblock %}

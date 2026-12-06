@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Scientist Dashboard{% endblock %}
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <nav class="col-md-3 col-lg-2 portal-sidebar">
+      <div class="px-3 mb-3">
+        <small class="text-muted">Logged in as</small>
+        <div class="fw-bold">{{ user.display_name }}</div>
+      </div>
+      <ul class="nav flex-column">
+        <li class="nav-item"><a class="nav-link active" href="{{ url_for('scientist_dashboard') }}"><i class="bi bi-grid"></i> Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('scientist_review') }}"><i class="bi bi-people"></i> My Candidates</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('scientist_assigned') }}"><i class="bi bi-check2-square"></i> Assigned Interns</a></li>
+        <li class="nav-item mt-3"><a class="nav-link text-danger" href="{{ url_for('scientist_logout') }}"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
+      </ul>
+    </nav>
+    <main class="col-md-9 col-lg-10 p-4">
+      <h2 class="fw-bold mb-4">Scientist Dashboard</h2>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-4">
+          <div class="card-custom stat-card">
+            <div class="stat-value">{{ vacancies|length }}</div>
+            <div class="stat-label">My Vacancies</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card-custom stat-card">
+            <div class="stat-value">{{ allocated|length }}</div>
+            <div class="stat-label">Assigned Interns</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card-custom stat-card">
+            <div class="stat-value">{{ vacancies|selectattr('status', 'equalto', 'Open')|list|length }}</div>
+            <div class="stat-label">Open Positions</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4 align-items-start">
+        <div class="col-lg-6">
+          <div class="card-custom dashboard-panel">
+            <div class="card-header"><i class="bi bi-person-gear"></i> My Profile & Requirements</div>
+            <div class="card-body p-4">
+              <form method="POST" action="{{ url_for('scientist_save_profile') }}" class="dashboard-form" aria-label="Scientist profile form">
+                <div class="mb-3">
+                  <label for="scientist-name" class="form-label">Name</label>
+                  <input id="scientist-name" type="text" name="name" class="form-control" required value="{{ profile.name if profile else user.display_name }}">
+                </div>
+                <div class="mb-3">
+                  <label for="scientist-department" class="form-label">Department / Domain</label>
+                  <select id="scientist-department" name="department" class="form-select">
+                    {% for d in domains %}
+                    <option value="{{ d }}" {% if profile and profile.department == d %}selected{% endif %}>{{ d }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="mb-3">
+                  <label for="scientist-required-skills" class="form-label">Required Skills</label>
+                  <input id="scientist-required-skills" type="text" name="required_skills" class="form-control" required value="{{ profile.required_skills if profile else '' }}" placeholder="Python, ML, Data Analysis">
+                </div>
+                <div class="row">
+                  <div class="col-6 mb-3">
+                    <label for="scientist-min-gpa" class="form-label">Min GPA</label>
+                    <input id="scientist-min-gpa" type="number" name="min_gpa" class="form-control" step="0.1" min="0" max="10" value="{{ profile.min_gpa if profile else 7.5 }}">
+                  </div>
+                  <div class="col-6 mb-3">
+                    <label for="scientist-capacity" class="form-label">Capacity</label>
+                    <input id="scientist-capacity" type="number" name="capacity" class="form-control" min="1" max="20" value="{{ profile.capacity if profile else 1 }}">
+                  </div>
+                </div>
+                <div class="mb-3">
+                  <label for="scientist-project-area" class="form-label">Project / Research Area</label>
+                  <textarea id="scientist-project-area" name="project_area" class="form-control" rows="3" required>{{ profile.project_area if profile else '' }}</textarea>
+                </div>
+                <button type="submit" class="btn btn-success-custom">Save Profile</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="card-custom dashboard-panel mb-4">
+            <div class="card-header"><i class="bi bi-plus-circle"></i> Post New Vacancy</div>
+            <div class="card-body p-4">
+              <form method="POST" action="{{ url_for('scientist_create_vacancy') }}" class="dashboard-form" aria-label="Create vacancy form">
+                <div class="mb-3">
+                  <label for="vacancy-title" class="form-label">Position Title *</label>
+                  <input id="vacancy-title" type="text" name="title" class="form-control" required placeholder="e.g. ML Research Intern">
+                </div>
+                <div class="mb-3">
+                  <label for="vacancy-department" class="form-label">Department</label>
+                  <select id="vacancy-department" name="department" class="form-select">
+                    {% for d in domains %}
+                    <option value="{{ d }}" {% if profile and profile.department == d %}selected{% endif %}>{{ d }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="mb-3">
+                  <label for="vacancy-required-skills" class="form-label">Required Skills</label>
+                  <input id="vacancy-required-skills" type="text" name="required_skills" class="form-control" required value="{{ profile.required_skills if profile else '' }}" placeholder="Python, Machine Learning">
+                </div>
+                <div class="mb-3">
+                  <label for="vacancy-mandatory-skills" class="form-label">Mandatory Skills <span class="text-muted small">(hard requirement)</span></label>
+                  <input id="vacancy-mandatory-skills" type="text" name="mandatory_skills" class="form-control" value="{{ profile.required_skills if profile else '' }}" placeholder="Python, Machine Learning">
+                </div>
+                <div class="mb-3">
+                  <label for="vacancy-preferred-skills" class="form-label">Preferred Skills <span class="text-muted small">(improves ranking)</span></label>
+                  <input id="vacancy-preferred-skills" type="text" name="preferred_skills" class="form-control" placeholder="TensorFlow, Computer Vision">
+                </div>
+                <div class="row">
+                  <div class="col-6 mb-3">
+                    <label for="vacancy-min-gpa" class="form-label">Min GPA</label>
+                    <input id="vacancy-min-gpa" type="number" name="min_gpa" class="form-control" step="0.1" value="{{ profile.min_gpa if profile else 7.5 }}">
+                  </div>
+                  <div class="col-6 mb-3">
+                    <label for="vacancy-positions-open" class="form-label">Positions Open</label>
+                    <input id="vacancy-positions-open" type="number" name="positions_open" class="form-control" min="1" value="1">
+                  </div>
+                </div>
+                <div class="mb-3">
+                  <label for="vacancy-description" class="form-label">Description</label>
+                  <textarea id="vacancy-description" name="description" class="form-control" rows="3" required placeholder="Describe the project and expectations..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary-custom">Post Vacancy</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="card-custom dashboard-panel">
+            <div class="card-header"><i class="bi bi-list-ul"></i> My Vacancies</div>
+            <div class="card-body p-3">
+              {% if vacancies %}
+              {% for v in vacancies %}
+              <div class="vacancy-row border-bottom pb-3 mb-3">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                  <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                      <strong>{{ v.title }}</strong>
+                      <span class="status-badge {% if v.status == 'Open' %}status-approved{% else %}status-rejected{% endif %}">{{ v.status }}</span>
+                    </div>
+                    <div class="text-muted small">{{ v.department }} &middot; {{ v.positions_open }} slot(s)</div>
+                    <div class="small mt-1"><strong>Mandatory:</strong> {{ v.mandatory_skills or v.required_skills }}{% if v.preferred_skills %} · <strong>Preferred:</strong> {{ v.preferred_skills }}{% endif %}</div>
+                    {% if v.description %}<div class="small text-muted mt-1">{{ v.description }}</div>{% endif %}
+                  </div>
+                  <div class="d-flex gap-1">
+                    <button type="button" class="btn btn-sm btn-outline-custom" data-bs-toggle="collapse" data-bs-target="#edit-{{ v.vacancy_id }}">Edit</button>
+                    {% if v.status == 'Open' %}
+                    <form method="POST" action="{{ url_for('scientist_close_vacancy', vacancy_id=v.vacancy_id) }}">
+                      <button type="submit" class="btn btn-sm btn-outline-secondary">Close</button>
+                    </form>
+                    {% endif %}
+                  </div>
+                </div>
+                <div class="collapse mt-3" id="edit-{{ v.vacancy_id }}">
+                  <form method="POST" action="{{ url_for('scientist_edit_vacancy', vacancy_id=v.vacancy_id) }}" class="row g-2">
+                    <div class="col-md-6"><label class="form-label small">Project Title</label><input name="title" class="form-control form-control-sm" value="{{ v.title }}" required></div>
+                    <div class="col-md-6"><label class="form-label small">Domain</label><select name="department" class="form-select form-select-sm">{% for d in domains %}<option value="{{ d }}" {% if v.department == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+                    <div class="col-md-6"><label class="form-label small">Required Skills</label><input name="required_skills" class="form-control form-control-sm" value="{{ v.required_skills }}" required></div>
+                    <div class="col-md-6"><label class="form-label small">Mandatory Skills</label><input name="mandatory_skills" class="form-control form-control-sm" value="{{ v.mandatory_skills or v.required_skills }}" required></div>
+                    <div class="col-md-6"><label class="form-label small">Preferred Skills</label><input name="preferred_skills" class="form-control form-control-sm" value="{{ v.preferred_skills or '' }}"></div>
+                    <div class="col-6 col-md-3"><label class="form-label small">Min GPA</label><input name="min_gpa" type="number" min="0" max="10" step="0.1" class="form-control form-control-sm" value="{{ v.min_gpa }}"></div>
+                    <div class="col-6 col-md-3"><label class="form-label small">Positions</label><input name="positions_open" type="number" min="1" class="form-control form-control-sm" value="{{ v.positions_open }}"></div>
+                    <div class="col-12"><label class="form-label small">Project Description</label><textarea name="description" class="form-control form-control-sm" rows="2" required>{{ v.description }}</textarea></div>
+                    <div class="col-12"><button class="btn btn-sm btn-primary-custom" type="submit">Save Changes</button></div>
+                  </form>
+                </div>
+              </div>
+              {% endfor %}
+              {% else %}
+              <p class="text-muted mb-0">No vacancies posted yet.</p>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}

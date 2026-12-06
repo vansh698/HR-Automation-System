@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Settings - HR{% endblock %}
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <nav class="col-md-3 col-lg-2 portal-sidebar">
+      <div class="px-3 mb-3"><small class="text-muted">HR Admin</small><div class="fw-bold">{{ user.display_name }}</div></div>
+      <ul class="nav flex-column">
+        <li class="nav-item"><a class="nav-link " href="{{ url_for('hr_easy_review') }}"><i class="bi bi-inbox"></i> Review Applications</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_dashboard') }}"><i class="bi bi-grid"></i> Full Stats</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_candidates') }}"><i class="bi bi-people"></i> AI Rank & Assign</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_shortlist') }}"><i class="bi bi-stars"></i> AI Shortlist</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_scientists') }}"><i class="bi bi-mortarboard"></i> Manage Scientists</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_auto_allocate') }}"><i class="bi bi-cpu"></i> Bulk Allocation</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_settings') }}"><i class="bi bi-gear"></i> Settings</a></li>
+        <li class="nav-item mt-3"><a class="nav-link text-danger" href="{{ url_for('hr_logout') }}"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
+      </ul>
+    </nav>
+    <main class="col-md-9 col-lg-10 p-4">
+      <h2 class="fw-bold mb-4">Settings</h2>
+      <div class="row g-4">
+        <div class="col-md-6">
+          <div class="card-custom">
+            <div class="card-header">Change Password</div>
+            <div class="card-body">
+              <form method="POST">
+                <input type="hidden" name="action" value="change_password">
+                <div class="mb-2"><label class="form-label">Current Password</label><input type="password" name="current_password" class="form-control" required></div>
+                <div class="mb-2"><label class="form-label">New Password</label><input type="password" name="new_password" class="form-control" required minlength="6"></div>
+                <div class="mb-3"><label class="form-label">Confirm</label><input type="password" name="confirm_password" class="form-control" required></div>
+                <button type="submit" class="btn btn-primary-custom">Update Password</button>
+              </form>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card-custom">
+            <div class="card-header">Add HR User</div>
+            <div class="card-body">
+              <form method="POST">
+                <input type="hidden" name="action" value="add_hr">
+                <div class="mb-2"><label class="form-label">Full Name</label><input type="text" name="name" class="form-control" required></div>
+                <div class="mb-2"><label class="form-label">Username</label><input type="text" name="username" class="form-control" required></div>
+                <div class="mb-3"><label class="form-label">Temporary Password</label><input type="password" name="password" class="form-control" required minlength="6"></div>
+                <button type="submit" class="btn btn-primary-custom">Create Account</button>
+              </form>
+            </div>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="card-custom">
+            <div class="card-header"><i class="bi bi-stars"></i> AI Shortlist Settings</div>
+            <div class="card-body">
+              <p class="text-muted small">Shortlisting uses the configured score threshold, Top-N limit, and mandatory domain/skill eligibility. GPA is used for ranking, not as an automatic hard rejection.</p>
+              <form method="POST">
+                <input type="hidden" name="action" value="shortlist">
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label">Minimum AI Score (%)</label>
+                    <input type="number" name="shortlist_threshold" class="form-control" min="0" max="100" step="1" value="{{ shortlist_threshold }}">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Maximum Shortlist Size (Top-N)</label>
+                    <input type="number" name="shortlist_top_n" class="form-control" min="1" max="1000" step="1" value="{{ shortlist_top_n }}">
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary-custom mt-3">Save Shortlist Settings</button>
+              </form>
+            </div>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="card-custom">
+            <div class="card-header"><i class="bi bi-robot"></i> AI Ranking Weights</div>
+            <div class="card-body">
+              <form method="POST">
+                <input type="hidden" name="action" value="weights">
+                <div class="row g-3">
+                  <div class="col-md-3"><label class="form-label">Domain Match</label><input type="number" name="w_domain" class="form-control" step="0.05" min="0" max="1" value="{{ weights.domain }}"></div>
+                  <div class="col-md-3"><label class="form-label">Skill Match</label><input type="number" name="w_skill" class="form-control" step="0.05" min="0" max="1" value="{{ weights.skill }}"></div>
+                  <div class="col-md-3"><label class="form-label">Academic Score</label><input type="number" name="w_academic" class="form-control" step="0.05" min="0" max="1" value="{{ weights.academic }}"></div>
+                  <div class="col-md-3"><label class="form-label">Project Relevance</label><input type="number" name="w_project" class="form-control" step="0.05" min="0" max="1" value="{{ weights.project }}"></div>
+                </div>
+                <button type="submit" class="btn btn-primary-custom mt-3">Save Weights</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}

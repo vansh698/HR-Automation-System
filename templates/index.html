@@ -1,0 +1,171 @@
+
+{% extends "base.html" %}
+{% block title %}Home - HR Automation Portal{% endblock %}
+
+{% block content %}
+
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center">
+
+      <div class="col-lg-7">
+        <h1>Smart HR & Intern Allocation Platform</h1>
+
+        <p class="lead mb-4">
+          Candidates apply online, scientists post vacancies, HR uses AI-powered ranking to match the best talent to the right projects — all backed by Excel data storage.
+        </p>
+
+        <div class="d-flex gap-3 flex-wrap">
+          <a href="{{ url_for('candidate_apply') }}" class="btn btn-light btn-lg fw-bold">
+            <i class="bi bi-send"></i> Apply Now
+          </a>
+
+          <a href="{{ url_for('hr_login') }}" class="btn btn-outline-light btn-lg">
+            <i class="bi bi-speedometer2"></i> HR Dashboard
+          </a>
+
+          <a href="{{ url_for('scientist_login') }}" class="btn btn-outline-light btn-lg">
+            <i class="bi bi-flask"></i> Scientist Portal
+          </a>
+        </div>
+      </div>
+
+      <div class="col-lg-5 mt-4 mt-lg-0">
+        <div class="row g-3">
+
+          <div class="col-6">
+            <div class="card-custom stat-card">
+              <div class="stat-value">{{ stats.candidates }}</div>
+              <div class="stat-label text-white opacity-75">Candidates</div>
+            </div>
+          </div>
+
+          <div class="col-6">
+            <div class="card-custom stat-card">
+              <div class="stat-value">{{ stats.openings }}</div>
+              <div class="stat-label text-white opacity-75">Open Positions</div>
+            </div>
+          </div>
+
+          <div class="col-12">
+            <div class="card-custom stat-card">
+              <div class="stat-value">{{ stats.allocated }}</div>
+              <div class="stat-label text-white opacity-75">Successfully Allocated</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="container mb-5">
+
+  {% if openings %}
+  <h3 class="fw-bold mb-3">
+    <i class="bi bi-briefcase"></i> Current Openings
+  </h3>
+
+  <div class="row g-3 mb-5">
+    {% for v in openings %}
+
+    <div class="col-md-6 col-lg-4">
+      <div class="card-custom h-100">
+        <div class="card-body">
+
+          <span class="status-badge status-approved mb-2">Open</span>
+
+          <h5 class="card-title">{{ v.title }}</h5>
+
+          <p class="text-muted small mb-1">
+            <i class="bi bi-building"></i> {{ v.department }}
+          </p>
+
+          <p class="text-muted small mb-1">
+            <i class="bi bi-person"></i> {{ v.scientist_name }}
+          </p>
+
+          <p class="text-muted small mb-2">
+            <i class="bi bi-tools"></i>
+            {{ v.required_skills[:60] }}{% if v.required_skills|length > 60 %}...{% endif %}
+          </p>
+
+          <a href="{{ url_for('candidate_apply') }}" class="btn btn-primary-custom btn-sm">
+            Apply for this role
+          </a>
+
+        </div>
+      </div>
+    </div>
+
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Three Equal Portal Cards -->
+  <div class="row g-4 portal-cards">
+
+    <!-- Candidate Portal -->
+    <div class="col-md-4">
+      <div class="card-custom portal-card">
+
+        <i class="bi bi-person-badge display-4 text-primary mb-3"></i>
+
+        <h4>Candidate Portal</h4>
+
+        <p>
+          Submit your application once. Check your selection status anytime using your name and mobile number.
+        </p>
+
+        <a href="{{ url_for('candidate_apply') }}" class="btn btn-primary-custom">
+          Start Application
+        </a>
+
+      </div>
+    </div>
+
+    <!-- Scientist Portal -->
+    <div class="col-md-4">
+      <div class="card-custom portal-card">
+
+        <i class="bi bi-flask display-4 text-success mb-3"></i>
+
+        <h4>Scientist Portal</h4>
+
+        <p>
+          Post vacancies, review AI-ranked candidates in your domain, approve or reject, and view assigned interns.
+        </p>
+
+        <a href="{{ url_for('scientist_login') }}" class="btn btn-success-custom">
+          Scientist Login
+        </a>
+
+      </div>
+    </div>
+
+    <!-- HR Dashboard -->
+    <div class="col-md-4">
+      <div class="card-custom portal-card">
+
+        <i class="bi bi-graph-up-arrow display-4 text-warning mb-3"></i>
+
+        <h4>HR Dashboard</h4>
+
+        <p>
+          Filter and AI-rank candidates, approve or reject applications, assign to scientists and positions.
+        </p>
+
+        <a href="{{ url_for('hr_login') }}" class="btn btn-outline-custom">
+          HR Login
+        </a>
+
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+{% endblock %}

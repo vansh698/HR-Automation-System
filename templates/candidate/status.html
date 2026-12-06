@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Check Status - Candidate Portal{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-6">
+      <div class="card-custom mb-4">
+        <div class="card-header"><h4 class="mb-0"><i class="bi bi-search"></i> Check Application Status</h4></div>
+        <div class="card-body p-4">
+          <form method="POST" aria-label="Check application status form">
+            <div class="mb-3">
+              <label for="status-name" class="form-label">Full Name</label>
+              <input id="status-name" type="text" name="name" class="form-control" required>
+            </div>
+            <div class="mb-3">
+              <label for="status-mobile" class="form-label">Mobile Number</label>
+              <input id="status-mobile" type="tel" name="mobile" class="form-control" pattern="\d{10}" required placeholder="10-digit mobile number">
+            </div>
+            <button type="submit" class="btn btn-primary-custom w-100">Check Status</button>
+          </form>
+        </div>
+      </div>
+
+      {% if result %}
+      <div class="card-custom candidate-card {% if result.allocated %}allocated{% elif result.rejected %}rejected{% endif %}">
+        <div class="card-body p-4">
+          <h5>{{ result.candidate.name }}</h5>
+          <p class="text-muted mb-2">{{ result.candidate.domain }} &middot; {{ result.candidate.degree }}</p>
+          <p class="mb-2"><strong>GPA:</strong> {{ result.candidate.gpa }} &middot; <strong>Skills:</strong> {{ result.candidate.skills }}</p>
+
+          {% if result.allocated %}
+          <div class="alert alert-success">
+            <i class="bi bi-check-circle-fill"></i> <strong>Selected!</strong><br>
+            Allocated to <strong>{{ result.allocated.scientist_name }}</strong><br>
+            Position: {{ result.allocated.position_title or result.allocated.department }}<br>
+            Department: {{ result.allocated.department }}
+          </div>
+          {% elif result.rejected or result.hr_status == 'Rejected' %}
+          <div class="alert alert-warning">
+            <i class="bi bi-x-circle"></i> Your application was <strong>not selected</strong> for the current openings.
+          </div>
+          {% else %}
+          {% set status = result.hr_status or 'Applied' %}
+          <div class="alert alert-info">
+            {% if status == 'AI Shortlisted' %}
+            <i class="bi bi-stars"></i> Your application has been <strong>AI shortlisted</strong> and is awaiting HR processing.
+            {% elif status in ['HR Approved', 'Approved'] %}
+            <i class="bi bi-check2-circle"></i> Your application has been <strong>approved by HR</strong> and is awaiting allocation.
+            {% elif status == 'Unallocated' %}
+            <i class="bi bi-hourglass-split"></i> You remain <strong>under consideration</strong>; no current allocation is available.
+            {% elif status == 'Eligible' %}
+            <i class="bi bi-check-circle"></i> Your application is <strong>eligible</strong> and is under HR review.
+            {% else %}
+            <i class="bi bi-hourglass-split"></i> Your application is <strong>under review</strong>. No final decision yet.
+            {% endif %}
+            <div class="mt-2 small">Application status: <strong>{{ status }}</strong></div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}HR Dashboard{% endblock %}
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <nav class="col-md-3 col-lg-2 portal-sidebar">
+      <div class="px-3 mb-3">
+        <small class="text-muted">HR Admin</small>
+        <div class="fw-bold">{{ user.display_name }}</div>
+      </div>
+      <ul class="nav flex-column">
+        <li class="nav-item"><a class="nav-link " href="{{ url_for('hr_easy_review') }}"><i class="bi bi-inbox"></i> Review Applications</a></li>
+        <li class="nav-item"><a class="nav-link active" href="{{ url_for('hr_dashboard') }}"><i class="bi bi-grid"></i> Full Stats</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_candidates') }}"><i class="bi bi-people"></i> AI Rank & Assign</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_shortlist') }}"><i class="bi bi-stars"></i> AI Shortlist</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_scientists') }}"><i class="bi bi-mortarboard"></i> Manage Scientists</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_auto_allocate') }}"><i class="bi bi-cpu"></i> Bulk Allocation</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_settings') }}"><i class="bi bi-gear"></i> Settings</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_download_db') }}"><i class="bi bi-download"></i> Download Excel DB</a></li>
+        <li class="nav-item mt-3"><a class="nav-link text-danger" href="{{ url_for('hr_logout') }}"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
+      </ul>
+    </nav>
+    <main class="col-md-9 col-lg-10 p-4">
+      <h2 class="fw-bold mb-4">HR Overview</h2>
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-lg-2">
+          <div class="card-custom stat-card"><div class="stat-value">{{ stats.candidates }}</div><div class="stat-label">Candidates</div></div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+          <div class="card-custom stat-card"><div class="stat-value">{{ stats.pending }}</div><div class="stat-label">Pending Review</div></div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+          <div class="card-custom stat-card"><div class="stat-value">{{ stats.approved }}</div><div class="stat-label">Approved</div></div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+          <div class="card-custom stat-card"><div class="stat-value">{{ stats.scientists }}</div><div class="stat-label">Scientists</div></div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+          <div class="card-custom stat-card"><div class="stat-value">{{ stats.vacancies }}</div><div class="stat-label">Open Vacancies</div></div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+          <div class="card-custom stat-card"><div class="stat-value">{{ stats.allocated }}</div><div class="stat-label">Allocated</div></div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+          <div class="card-custom stat-card"><div class="stat-value">{{ stats.shortlisted }}</div><div class="stat-label">AI Shortlisted</div></div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+          <div class="card-custom stat-card"><div class="stat-value">{{ stats.eligible }}</div><div class="stat-label">Eligible</div></div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+          <div class="card-custom stat-card"><div class="stat-value">{{ stats.unallocated }}</div><div class="stat-label">Unallocated</div></div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+          <div class="card-custom stat-card"><div class="stat-value">{{ stats.rejected }}</div><div class="stat-label">Rejected</div></div>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-md-6">
+          <div class="card-custom">
+            <div class="card-header">Quick Actions</div>
+            <div class="card-body">
+              <a href="{{ url_for('hr_candidates') }}" class="btn btn-primary-custom me-2 mb-2"><i class="bi bi-robot"></i> AI Rank Candidates</a>
+              <a href="{{ url_for('hr_shortlist') }}" class="btn btn-outline-custom me-2 mb-2"><i class="bi bi-stars"></i> AI Shortlist</a>
+              <a href="{{ url_for('hr_auto_allocate') }}" class="btn btn-outline-custom mb-2"><i class="bi bi-lightning"></i> Run Bulk Allocation</a>
+              <a href="{{ url_for('hr_download_db') }}" class="btn btn-outline-secondary mb-2"><i class="bi bi-file-earmark-excel"></i> Export Excel DB</a>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card-custom">
+            <div class="card-header">Workflow</div>
+            <div class="card-body">
+              <ol class="mb-0">
+                <li>Review AI-ranked candidate profiles</li>
+                <li>Generate an explainable AI shortlist using threshold + Top-N + mandatory skills</li>
+                <li>Approve or reject shortlisted applications</li>
+                <li>Assign approved candidates to scientist & position</li>
+                <li>Or run bulk auto-allocation with Hungarian algorithm</li>
+                <li>All data saved to Excel automatically</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}

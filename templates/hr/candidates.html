@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}AI Rank & Assign - HR{% endblock %}
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <nav class="col-md-3 col-lg-2 portal-sidebar">
+      <div class="px-3 mb-3"><small class="text-muted">HR Admin</small><div class="fw-bold">{{ user.display_name }}</div></div>
+      <ul class="nav flex-column">
+        <li class="nav-item"><a class="nav-link " href="{{ url_for('hr_easy_review') }}"><i class="bi bi-inbox"></i> Review Applications</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_dashboard') }}"><i class="bi bi-grid"></i> Full Stats</a></li>
+        <li class="nav-item"><a class="nav-link active" href="{{ url_for('hr_candidates') }}"><i class="bi bi-people"></i> AI Rank & Assign</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_scientists') }}"><i class="bi bi-mortarboard"></i> Manage Scientists</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_auto_allocate') }}"><i class="bi bi-cpu"></i> Bulk Allocation</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hr_settings') }}"><i class="bi bi-gear"></i> Settings</a></li>
+        <li class="nav-item mt-3"><a class="nav-link text-danger" href="{{ url_for('hr_logout') }}"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
+      </ul>
+    </nav>
+    <main class="col-md-9 col-lg-10 p-4">
+      <h2 class="fw-bold mb-2">AI Rank & Assign Candidates</h2>
+      <p class="text-muted mb-4">Filter candidates, view AI match scores, and approve or reject applications.</p>
+
+      <div class="card-custom mb-4 filter-panel">
+        <div class="card-body p-4">
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+            <div>
+              <h5 class="mb-0 filter-panel__title"><i class="bi bi-funnel"></i> Candidate Filters</h5>
+            </div>
+            <span class="filter-pill">{{ candidates|length }} result(s)</span>
+          </div>
+
+          <form method="GET" class="row g-3 align-items-end filter-form" aria-label="Candidate filter form">
+            <div class="col-md-3">
+              <label for="nameSearch" class="form-label">Search by name</label>
+              <input id="nameSearch" type="text" name="name" class="form-control" placeholder="e.g. Priya Sharma" value="{{ filters.name }}">
+            </div>
+            <div class="col-md-3">
+              <label for="rankMode" class="form-label">Rank By</label>
+              <select name="rank" class="form-select" id="rankMode">
+                <option value="profile" {% if filters.rank == 'profile' %}selected{% endif %}>Profile Strength</option>
+                <option value="vacancy" {% if filters.rank == 'vacancy' %}selected{% endif %}>Against Vacancy</option>
+                <option value="scientist" {% if filters.rank == 'scientist' %}selected{% endif %}>Against Scientist</option>
+              </select>
+            </div>
+            <div class="col-md-3 {% if filters.rank != 'vacancy' %}d-none{% endif %}" id="vacancyFilter">
+              <label for="vacancyFilterSelect" class="form-label">Vacancy</label>
+              <select id="vacancyFilterSelect" name="vacancy_id" class="form-select">
+                <option value="">Select vacancy</option>
+                {% for v in vacancies %}
+                <option value="{{ v.vacancy_id }}" {% if filters.vacancy_id == v.vacancy_id %}selected{% endif %}>{{ v.title }} ({{ v.department }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3 {% if filters.rank != 'scientist' %}d-none{% endif %}" id="scientistFilter">
+              <label for="scientistFilterSelect" class="form-label">Scientist</label>
+              <select id="scientistFilterSelect" name="scientist_id" class="form-select">
+                <option value="">Select scientist</option>
+                {% for s in scientists %}
+                <option value="{{ s.scientist_id }}" {% if filters.scientist_id == s.scientist_id %}selected{% endif %}>{{ s.name }} ({{ s.department }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label for="statusFilter" class="form-label">HR Status</label>
+              <select id="statusFilter" name="status" class="form-select">
+                <option value="all" {% if filters.status == 'all' %}selected{% endif %}>All</option>
+                <option value="pending" {% if filters.status == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="approved" {% if filters.status == 'approved' %}selected{% endif %}>Approved</option>
+                <option value="eligible" {% if filters.status == 'eligible' %}selected{% endif %}>Eligible</option>
+                <option value="ai shortlisted" {% if filters.status == 'ai shortlisted' %}selected{% endif %}>AI Shortlisted</option>
+                <option value="allocated" {% if filters.status == 'allocated' %}selected{% endif %}>Allocated</option>
+                <option value="unallocated" {% if filters.status == 'unallocated' %}selected{% endif %}>Unallocated</option>
+                <option value="rejected" {% if filters.status == 'rejected' %}selected{% endif %}>Rejected</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label for="minGpa" class="form-label">Min GPA</label>
+              <input id="minGpa" type="number" name="min_gpa" class="form-control" step="0.5" value="{{ filters.min_gpa }}">
+            </div>
+            <div class="col-md-2">
+              <label for="skillContains" class="form-label">Skill contains</label>
+              <input id="skillContains" type="text" name="skill" class="form-control" value="{{ filters.skill }}">
+            </div>
+            <div class="col-md-2">
+              <label for="minScore" class="form-label">Min AI Score (%)</label>
+              <input id="minScore" type="number" name="min_score" class="form-control" min="0" max="100" step="1" value="{{ filters.min_score|default(0) }}">
+            </div>
+            <div class="col-md-12">
+              <label class="form-label d-block mb-1">Domain</label>
+              <div class="d-flex flex-wrap gap-3 domain-checklist">
+                {% for d in domains %}
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="domain" id="domain-{{ loop.index }}" value="{{ d }}" {% if d in filters.domain %}checked{% endif %}>
+                  <label class="form-check-label small" for="domain-{{ loop.index }}">{{ d }}</label>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="col-md-3">
+              <button type="submit" class="btn btn-primary-custom w-100"><i class="bi bi-funnel"></i> Apply Filters</button>
+            </div>
+            <div class="col-md-3">
+              <a href="{{ url_for('hr_candidates') }}" class="btn btn-outline-custom w-100"><i class="bi bi-x-circle"></i> Clear Filters</a>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      {% if target_vacancy %}
+      <div class="card-custom mb-3">
+        <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div>
+            <strong>Vacancy:</strong> {{ target_vacancy.title }}
+            <span class="text-muted">· {{ target_vacancy.department }} · {{ target_vacancy.positions_open }} position(s)</span>
+            <div class="small text-muted mt-1">Mandatory: {{ target_vacancy.mandatory_skills or target_vacancy.required_skills }}{% if target_vacancy.preferred_skills %} · Preferred: {{ target_vacancy.preferred_skills }}{% endif %}</div>
+          </div>
+          <a class="btn btn-primary-custom" href="{{ url_for('hr_candidates', rank='vacancy', vacancy_id=target_vacancy.vacancy_id, shortlist='1') }}"><i class="bi bi-stars"></i> Generate AI Shortlist</a>
+        </div>
+      </div>
+      {% endif %}
+      {% if filters.shortlist %}
+      <div class="alert alert-info d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span><strong>AI Shortlist:</strong> eligible candidates above {{ '%.0f'|format(shortlist_threshold) }}%, limited to Top {{ shortlist_top_n }}.</span>
+        <a href="{{ url_for('hr_candidates', rank='vacancy', vacancy_id=filters.vacancy_id) }}" class="btn btn-sm btn-outline-custom">View All Matches</a>
+      </div>
+      {% endif %}
+      <div class="summary-strip mb-3">
+        <span>Showing {{ candidates|length }} candidate(s)</span>
+        <span class="summary-divider"></span>
+        <span>AI weights: Domain {{ '%.0f'|format(weights.domain*100) }}%, Skills {{ '%.0f'|format(weights.skill*100) }}%, Academic {{ '%.0f'|format(weights.academic*100) }}%, Project {{ '%.0f'|format(weights.project*100) }}%</span>
+      </div>
+
+      {% for c in candidates %}
+      <div class="card-custom candidate-card mb-3 {% if c.allocation %}allocated{% elif c.hr_rejected or c.hr_status == 'Rejected' %}rejected{% elif c.hr_status == 'Approved' %}approved{% endif %}">
+        <div class="card-body p-3 p-lg-4">
+          <div class="row align-items-center g-3">
+            <div class="col-lg-4">
+              <div class="candidate-card__profile">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                  <h5 class="mb-0">#{{ loop.index }} {{ c.name }}</h5>
+                  {% if c.final_score is defined %}
+                  <span class="score-badge">AI: {{ '%.1f'|format((c.final_score|float)*100) }}%</span>
+                  {% endif %}
+                </div>
+                <p class="candidate-card__meta mb-2">{{ c.domain }} &middot; {{ c.degree }} &middot; GPA: {{ c.gpa }}</p>
+                <p class="candidate-skills mb-2"><strong>Skills:</strong> {{ c.skills }}</p>
+                {% if c.target_vacancy is defined and c.target_vacancy %}
+                <div class="small mb-2">
+                  {% if c.eligible %}<span class="text-success">✓ Domain matched</span>{% else %}<span class="text-danger">✗ Domain/mandatory skill requirement not met</span>{% endif %}
+                  {% if c.mandatory_count %}<span class="ms-2">Mandatory: {{ c.mandatory_matches|default('None') or '0 matched' }} / {{ c.mandatory_count }}</span>{% endif %}
+                  {% if c.preferred_count %}<span class="ms-2">Preferred: {{ c.preferred_matches|default('None') or '0 matched' }} / {{ c.preferred_count }}</span>{% endif %}
+                </div>
+                {% if c.missing_mandatory %}<div class="small text-danger"><strong>Missing mandatory:</strong> {{ c.missing_mandatory }}</div>{% endif %}
+                {% if c.missing_preferred %}<div class="small text-muted"><strong>Missing preferred:</strong> {{ c.missing_preferred }}</div>{% endif %}
+                {% endif %}
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                  <span class="status-badge {% if c.hr_status == 'AI Shortlisted' %}status-ai-shortlisted{% elif c.hr_status == 'HR Approved' %}status-hr-approved{% elif c.hr_status == 'Eligible' %}status-eligible{% elif c.hr_status == 'Unallocated' %}status-unallocated{% else %}status-{{ (c.hr_status or 'pending')|lower }}{% endif %}">{{ c.hr_status or 'Pending' }}</span>
+                  {% if c.allocation %}
+                  <span class="status-badge status-allocated">→ {{ c.allocation.scientist_name }}</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-3">
+              {% if c.domain_score is defined %}
+              <div class="score-breakdown">
+                <div><span>Domain</span><strong>{{ '%.0f'|format((c.domain_score|float)*100) }}%</strong></div>
+                <div><span>Skills</span><strong>{{ '%.0f'|format((c.skill_score|float)*100) }}%</strong></div>
+                <div><span>Academic</span><strong>{{ '%.0f'|format((c.academic_score|float)*100) }}%</strong></div>
+                <div><span>Project</span><strong>{{ '%.0f'|format((c.project_score|float)*100) }}%</strong></div>
+              </div>
+              {% endif %}
+              {% if c.resume_link %}
+              <a href="{{ c.resume_link }}" target="_blank" class="btn btn-sm btn-outline-custom mt-2"><i class="bi bi-link-45deg"></i> Resume Link</a>
+              {% elif c.resume_path %}
+              <a href="/{{ c.resume_path }}" target="_blank" class="btn btn-sm btn-outline-custom mt-2"><i class="bi bi-file-pdf"></i> Resume</a>
+              {% endif %}
+            </div>
+            <div class="col-lg-5">
+              <div class="candidate-actions d-flex flex-wrap gap-2 mb-3">
+                <form method="POST" action="{{ url_for('hr_approve_candidate', candidate_id=c.candidate_id) }}">
+                  <button type="submit" class="btn btn-sm btn-success-custom" {% if c.hr_status == 'Approved' %}disabled{% endif %}><i class="bi bi-check"></i> Approve</button>
+                </form>
+                <form method="POST" action="{{ url_for('hr_reject_candidate', candidate_id=c.candidate_id) }}">
+                  <button type="submit" class="btn btn-sm btn-danger-custom" {% if c.hr_rejected %}disabled{% endif %}><i class="bi bi-x"></i> Reject</button>
+                </form>
+                {% if c.allocation %}
+                <form method="POST" action="{{ url_for('hr_unassign_candidate', candidate_id=c.candidate_id) }}">
+                  <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i> Unassign</button>
+                </form>
+                {% endif %}
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="alert alert-info">No candidates match your filters.</div>
+      {% endfor %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const rankMode = document.getElementById('rankMode');
+const vacancyFilter = document.getElementById('vacancyFilter');
+const scientistFilter = document.getElementById('scientistFilter');
+
+if (rankMode) {
+  rankMode.addEventListener('change', function() {
+    const showVacancy = this.value === 'vacancy';
+    const showScientist = this.value === 'scientist';
+    vacancyFilter?.classList.toggle('d-none', !showVacancy);
+    scientistFilter?.classList.toggle('d-none', !showScientist);
+  });
+}
+</script>
+{% endblock %}
